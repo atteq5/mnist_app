@@ -1,0 +1,51 @@
+import streamlit as st
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from tensorflow.keras.datasets import mnist
+from tensorflow.keras.utils import to_categorical
+from tensorflow.keras.models import Sequential, load_model
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense
+from sklearn.metrics import confusion_matrix
+import os
+
+st.title("MNIST CNN Web App")
+
+@st.cache_data
+def load_data():
+    return mnist.load_data()
+
+(X_train, y_train), (X_test, y_test) = load_data()
+
+st.write("### Dataset Shapes")
+st.write("X_train:", X_train.shape)
+st.write("y_train:", y_train.shape)
+st.write("X_test:", X_test.shape)
+st.write("y_test:", y_test.shape)
+
+@st.cache_resource
+def build_model():
+    model = Sequential([
+        Conv2D(32,(3,3),activation='relu',input_shape=(28,28,1)),
+        MaxPooling2D((2,2)),
+        Flatten(),
+        Dense(128,activation='relu'),
+        Dense(10,activation='softmax')
+    ])
+    model.compile(optimizer='adam',loss='categorical_crossentropy',metrics=['accuracy'])
+    return model
+
+if st.button("Train Model"):
+    X_train2 = X_train.reshape(-1,28,28,1)/255.0
+    y_train2 = to_categorical(y_train,10)
+    model = build_model()
+    history = model.fit(X_train2,y_train2,epochs=3,batch_size=128,validation_split=0.2)
+    model.save("cnn.h5")
+    st.success("Model Trained & Saved!")
+
+if st.button("Test Accuracy"):
+    model = load_model("cnn.h5")
+    X_test2 = X_test.reshape(-1,28,28,1)/255.0
+    y_test2 = to_categorical(y_test,10)
+    loss, acc = model.evaluate(X_test2,y_test2)
+    st.write("### Test Accuracy =",acc)
